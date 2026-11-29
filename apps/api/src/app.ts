@@ -18,6 +18,7 @@ import { taskInput } from './task-input.js';
 import { recurrenceInput } from './recurrence-input.js';
 import { ChecklistConfirmationError, SettingsConflictError } from './db.js';
 import { registerMcp } from './mcp.js';
+import { registerHq } from './hq/routes.js';
 import { chatAccess, chatContext, createChatDirection, createChatLaunch, previewChatInvite, removeChatMember, resolveChatSchedules } from './chat-boards.js';
 import { withBoardLock } from './db.js';
 import { boardDeletionPreview, changeBoardDeletion, deletedBoards } from './board-deletion.js';
@@ -556,6 +557,7 @@ export function buildApp(config: Config, db: Database) {
     return { ok: true };
   });
 
+  registerHq(app, config, db, sendTaskNotification);
   registerMcp(app, config, db, sendTaskNotification);
   app.setNotFoundHandler((request, reply) => /^\/(api|health)(\/|\?|$)/.test(request.url) || request.url.startsWith('/mcp') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'));
   return app;

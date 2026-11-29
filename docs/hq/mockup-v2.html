@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Life HQ — Сегодня</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f3f4f6;
+      --surface-hover: #f8f9fb;
+      --border: #e6e8ec;
+      --border-strong: #d4d8e0;
+
+      --text: #14161a;
+      --text-secondary: #525864;
+      --text-muted: #848b98;
+
+      --btn-primary-bg: #16181d;
+      --btn-primary-hover: #292d36;
+      --btn-primary-text: #ffffff;
+
+      /* Calm monochrome + exception accents only */
+      --bar-done: #55926f;
+      --bar-active: #1f232b;
+      --bar-stuck: #c25147;
+      --bar-plan: #d9dde4;
+
+      --danger: #b43f35;
+      --danger-soft: #fdf3f2;
+      --danger-border: #f2cfcb;
+
+      --warn: #98631b;
+      --warn-soft: #fbf6ec;
+      --warn-border: #ecdcb8;
+
+      --ok: #2c6b49;
+      --ok-soft: #ecf6f0;
+
+      --ring-track: #e6e8ec;
+      --ring-fill: #1f232b;
+
+      --shadow-card: 0 1px 2px rgba(16, 20, 28, 0.035), 0 4px 16px rgba(16, 20, 28, 0.02);
+      --shadow-hero: 0 1px 3px rgba(16, 20, 28, 0.045), 0 8px 24px rgba(16, 20, 28, 0.03);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111215;
+        --surface: #181a1e;
+        --surface-subtle: #202329;
+        --surface-hover: #1e2127;
+        --border: #282c34;
+        --border-strong: #373c47;
+
+        --text: #eef0f4;
+        --text-secondary: #a1a7b3;
+        --text-muted: #6f7684;
+
+        --btn-primary-bg: #eef0f4;
+        --btn-primary-hover: #d8dce4;
+        --btn-primary-text: #111215;
+
+        --bar-done: #569672;
+        --bar-active: #d6dbe4;
+        --bar-stuck: #c95d53;
+        --bar-plan: #313640;
+
+        --danger: #e47d73;
+        --danger-soft: rgba(201, 93, 83, 0.11);
+        --danger-border: rgba(201, 93, 83, 0.28);
+
+        --warn: #dfa44f;
+        --warn-soft: rgba(223, 164, 79, 0.11);
+        --warn-border: rgba(223, 164, 79, 0.25);
+
+        --ok: #6db58c;
+        --ok-soft: rgba(86, 150, 114, 0.15);
+
+        --ring-track: #2a2f38;
+        --ring-fill: #e2e6ee;
+
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.26);
+        --shadow-hero: 0 2px 12px rgba(0, 0, 0, 0.32);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 32px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Micro top meta bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--text);
+      color: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .topbar-sep {
+      opacity: 0.45;
+    }
+
+    /* 1. Greeting Header */
+    .hero-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .greeting-block {
+      min-width: 0;
+    }
+
+    .greeting {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.028em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .day-summary {
+      margin-top: 6px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .day-summary strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* Buttons (strictly max 3 on screen) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1;
+      border-radius: 10px;
+      padding: 11px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      text-decoration: none;
+    }
+
+    .btn:active {
+      transform: translateY(0.5px);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border: 1px solid transparent;
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .btn-arrow {
+      font-size: 13px;
+      opacity: 0.78;
+    }
+
+    /* Shared Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .micro-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.065em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* 2. Tempo Strip */
+    .tempo-card {
+      display: grid;
+      grid-template-columns: 236px minmax(0, 1fr);
+      padding: 20px 24px;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .tempo-lead {
+      padding-right: 24px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tempo-big-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .tempo-big {
+      font-size: 46px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .tempo-unit {
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .tempo-delta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .tempo-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--text);
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .kpi-val.is-danger {
+      color: var(--danger);
+    }
+
+    .kpi-val.is-muted {
+      color: var(--text-secondary);
+    }
+
+    /* Barcode: 1 bar = 1 my card */
+    .barcode-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .barcode {
+      display: flex;
+      align-items: stretch;
+      height: 30px;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .bar-group {
+      display: flex;
+      align-items: stretch;
+      gap: 5px;
+      flex: var(--count);
+      min-width: 0;
+    }
+
+    .bar-group + .bar-group {
+      margin-left: 8px;
+    }
+
+    .bar {
+      flex: 1;
+      border-radius: 2.5px;
+      min-width: 3px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .bar:hover {
+      transform: scaleY(1.12);
+    }
+
+    .bar.done { background: var(--bar-done); }
+    .bar.active { background: var(--bar-active); }
+    .bar.plan { background: var(--bar-plan); }
+    .bar.stuck { background: var(--bar-stuck); }
+
+    .barcode-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-tick {
+      width: 3px;
+      height: 11px;
+      border-radius: 1.5px;
+      display: inline-block;
+    }
+
+    .legend-tick.done { background: var(--bar-done); }
+    .legend-tick.active { background: var(--bar-active); }
+    .legend-tick.plan { background: var(--bar-plan); }
+    .legend-tick.stuck { background: var(--bar-stuck); }
+
+    /* Main 2-column Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* 3. Primary Column Panel */
+    .work-panel {
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .tab {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .tab.is-active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(16, 20, 28, 0.06);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tab.is-active .tab-count {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .sort-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Expanded "Сейчас" Card */
+    .now-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-hero);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .now-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .now-title-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .ring-lg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-lg svg {
+      width: 40px;
+      height: 40px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-lg-val {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: -0.03em;
+    }
+
+    .now-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .now-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: var(--surface-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .now-dir {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .now-ref {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .now-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .now-deadline {
+      text-align: right;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .status-pill.is-mono {
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-pill.is-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .status-pill.is-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .due-text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .due-text.is-danger {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .now-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+      gap: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      align-items: start;
+    }
+
+    .subtasks-col {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .subtask-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .subtask-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .subtask-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-top: 7px;
+      flex-shrink: 0;
+      background: var(--text-muted);
+    }
+
+    .subtask-dot.is-today {
+      background: var(--danger);
+    }
+
+    .subtask-dot.is-soon {
+      background: var(--warn);
+    }
+
+    .subtask-text {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--text);
+    }
+
+    .subtask-date {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      margin-right: 4px;
+    }
+
+    .subtask-date.is-today {
+      color: var(--danger);
+    }
+
+    .subtask-date.is-soon {
+      color: var(--warn);
+    }
+
+    .subtask-note {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* "Почему сейчас" callout */
+    .why-box {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .why-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .why-text {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .now-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .now-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .now-footnote {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Quiet Task List (zero buttons) */
+    .quiet-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-row {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 8px;
+      border-top: 1px solid var(--border);
+      border-radius: 8px;
+      transition: background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    .task-end {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .task-row:first-child {
+      border-top: none;
+    }
+
+    .task-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .ring-sm {
+      width: 28px;
+      height: 28px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ring-sm svg {
+      width: 28px;
+      height: 28px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-sm-val {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .task-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .task-name {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-dir {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .task-due {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: right;
+      min-width: 118px;
+      white-space: nowrap;
+    }
+
+    .task-due.is-danger {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .list-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .quiet-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .quiet-link:hover {
+      color: var(--text);
+    }
+
+    /* 4. Right Rail */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 4a. Directions Matrix */
+    .matrix-card {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .matrix-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .dir-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dir-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dir-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .dir-name.is-empty {
+      color: var(--text-muted);
+    }
+
+    .dir-signal {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .dir-signal.is-danger {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .dir-signal.is-warn {
+      color: var(--warn);
+      font-weight: 500;
+    }
+
+    .dir-squares {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-height: 12px;
+    }
+
+    .sq {
+      width: 11px;
+      height: 11px;
+      border-radius: 2.5px;
+      display: inline-block;
+    }
+
+    .sq.done { background: var(--bar-done); }
+    .sq.active { background: var(--bar-active); }
+    .sq.plan { background: var(--bar-plan); }
+    .sq.stuck { background: var(--bar-stuck); }
+
+    .dir-empty-line {
+      height: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sq-empty {
+      width: 11px;
+      height: 11px;
+      border-radius: 2.5px;
+      border: 1px dashed var(--border-strong);
+      display: inline-block;
+    }
+
+    /* 4b. Changes Since Yesterday */
+    .changes-card {
+      padding: 18px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .changes-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .changes-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .change-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .change-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+    }
+
+    .change-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .change-badge.is-ok {
+      color: var(--ok);
+      background: var(--ok-soft);
+      border-color: transparent;
+    }
+
+    .change-badge.is-warn {
+      color: var(--warn);
+      background: var(--warn-soft);
+      border-color: transparent;
+    }
+
+    .change-text {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .change-text strong {
+      font-weight: 500;
+    }
+
+    .change-meta {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* 5. Bottom Sources Footer */
+    .sources-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 4px 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sources-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--bar-done);
+      flex-shrink: 0;
+    }
+
+    /* Responsive: Tablet */
+    @media (max-width: 1024px) {
+      .shell {
+        padding: 20px 20px 32px;
+      }
+
+      .tempo-card {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .tempo-lead {
+        padding-right: 0;
+        padding-bottom: 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Responsive: Mobile 390px */
+    @media (max-width: 640px) {
+      .shell {
+        padding: 16px 14px 28px;
+        gap: 14px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .topbar-right {
+        font-size: 11px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .hero-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+      }
+
+      .greeting {
+        font-size: 24px;
+      }
+
+      .day-summary {
+        font-size: 14px;
+      }
+
+      .hero-header .btn-primary {
+        width: 100%;
+      }
+
+      .tempo-card {
+        padding: 16px;
+        gap: 14px;
+      }
+
+      .tempo-big {
+        font-size: 38px;
+      }
+
+      .kpi-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+      }
+
+      .kpi-val {
+        font-size: 20px;
+      }
+
+      .barcode {
+        height: 24px;
+        gap: 2px;
+      }
+
+      .bar-group {
+        gap: 2.5px;
+      }
+
+      .bar-group + .bar-group {
+        margin-left: 5px;
+      }
+
+      .work-panel {
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .tabs {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .tab {
+        padding: 6px 7px;
+        font-size: 11px;
+        gap: 4px;
+      }
+
+      .sort-hint {
+        display: none;
+      }
+
+      .now-card {
+        padding: 16px;
+        gap: 14px;
+      }
+
+      .now-head {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .now-deadline {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+      }
+
+      .now-body {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .now-actions {
+        width: 100%;
+      }
+
+      .now-actions .btn {
+        flex: 1;
+      }
+
+      .task-row {
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 6px 10px;
+        padding: 12px 4px;
+        align-items: start;
+      }
+
+      .task-row .ring-sm {
+        margin-top: 2px;
+      }
+
+      .task-name {
+        white-space: normal;
+        line-height: 1.35;
+      }
+
+      .task-end {
+        grid-column: 2;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .task-due {
+        text-align: right;
+        min-width: 0;
+        font-size: 12px;
+      }
+
+      .matrix-card,
+      .changes-card {
+        padding: 16px;
+      }
+
+      .sources-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Top quiet bar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="brand-mark">HQ</span>
+        <span>Сегодня</span>
+      </div>
+      <div class="topbar-right">
+        <span>Пн, 30 нояб. 2026</span>
+        <span class="topbar-sep">·</span>
+        <span>Цель месяца: +60 000 ₽ к 02.12</span>
+      </div>
+    </div>
+
+    <!-- 1. Header: Greeting + Single Summary Sentence + Primary CTA (#1 of 3) -->
+    <header class="hero-header">
+      <div class="greeting-block">
+        <h1 class="greeting">Доброе утро, Яков</h1>
+        <p class="day-summary">
+          Сегодня 2 дела. <strong>Найм: отклик до завтра.</strong> 6 задач висят в работе больше месяца.
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary">
+        <span>Открыть: отклики Найм</span>
+        <span class="btn-arrow" aria-hidden="true">→</span>
+      </button>
+    </header>
+
+    <!-- 2. Tempo Strip: Big Metric + 4 Small Counters + Card Barcode -->
+    <section class="card tempo-card" aria-label="Темп и распределение задач">
+      <div class="tempo-lead">
+        <span class="micro-label">Закрыто за неделю</span>
+        <div class="tempo-big-row">
+          <span class="tempo-big">4</span>
+          <span class="tempo-unit">задачи</span>
+        </div>
+        <div class="tempo-delta">
+          <span class="delta-pill">+2</span>
+          <span>к прошлой неделе</span>
+        </div>
+      </div>
+
+      <div class="tempo-body">
+        <div class="kpi-row">
+          <div class="kpi-item">
+            <span class="micro-label">В работе</span>
+            <div class="kpi-val">
+              <span>7</span>
+              <span class="kpi-sub">/ лимит 4</span>
+            </div>
+          </div>
+          <div class="kpi-item">
+            <span class="micro-label">Жду</span>
+            <div class="kpi-val">3</div>
+          </div>
+          <div class="kpi-item">
+            <span class="micro-label">Просрочено</span>
+            <div class="kpi-val is-danger">1</div>
+          </div>
+          <div class="kpi-item">
+            <span class="micro-label">Ничьи</span>
+            <div class="kpi-val is-muted">14</div>
+          </div>
+        </div>
+
+        <!-- Barcode: 29 my cards total (4 done, 1 active in-tempo, 18 planned, 6 stuck) -->
+        <div class="barcode-wrap">
+          <div class="barcode" role="img" aria-label="Штрихкод 29 моих карточек: 4 готово за неделю, 1 в работе, 18 в плане, 6 зависло">
+            <div class="bar-group" style="--count: 4">
+              <span class="bar done" title="Готово · Найм: обновить резюме и портфолио"></span>
+              <span class="bar done" title="Готово · Заказы kAIros: отправить смету клиенту"></span>
+              <span class="bar done" title="Готово · Заказы kAIros: созвон по AI-воркшопу"></span>
+              <span class="bar done" title="Готово · Мементо: ревью схемы авторизации"></span>
+            </div>
+            <div class="bar-group" style="--count: 1">
+              <span class="bar active" title="В работе · Найм: поиск работы — компании напрямую, сообщества и адресные отклики"></span>
+            </div>
+            <div class="bar-group" style="--count: 18">
+              <span class="bar plan" title="В плане · Найм: подготовить короткий питч-кейс"></span>
+              <span class="bar plan" title="В плане · Найм: обновить список 15 целевых компаний"></span>
+              <span class="bar plan" title="В плане · Найм: проверить ответы по откликам"></span>
+              <span class="bar plan" title="В плане · Найм: черновик сопроводительного письма"></span>
+              <span class="bar plan" title="В плане · Заказы kAIros: проверить пробелы в партнёрских договорённостях"></span>
+              <span class="bar plan" title="В плане · Заказы kAIros: описать пакет AI-аудита"></span>
+              <span class="bar plan" title="В плане · Заказы kAIros: обновить кейс для сайта"></span>
+              <span class="bar plan" title="В плане · Заказы kAIros: сверить дебиторку за ноябрь"></span>
+              <span class="bar plan" title="В плане · Мементо: согласовать макет онбординга"></span>
+              <span class="bar plan" title="В плане · Мементо: проверить логи миграции"></span>
+              <span class="bar plan" title="В плане · Мементо: обновить чек-лист релиза"></span>
+              <span class="bar plan" title="В плане · Бобы: сверить план закупки на декабрь"></span>
+              <span class="bar plan" title="В плане · Бобы: проверить остатки по складу"></span>
+              <span class="bar plan" title="В плане · Писарь: набросать структуру следующего поста"></span>
+              <span class="bar plan" title="В плане · Писарь: собрать заметки за месяц"></span>
+              <span class="bar plan" title="В плане · Личное развитие: подвести итоги 2026 по YearCompass"></span>
+              <span class="bar plan" title="В плане · Личное развитие: разобрать сохранённые статьи"></span>
+              <span class="bar plan" title="В плане · Личное развитие: наметить план чтения на зиму"></span>
+            </div>
+            <div class="bar-group" style="--count: 6">
+              <span class="bar stuck" title="Зависло · Заказы kAIros: уточнить условия AI-мастерских (просрочено 28.11)"></span>
+              <span class="bar stuck" title="Зависло · Заказы kAIros: шаблон коммерческого предложения"></span>
+              <span class="bar stuck" title="Зависло · Мементо: финализировать ТЗ на аналитику"></span>
+              <span class="bar stuck" title="Зависло · Бобы: выгрузка остатков (ждём Воскобойникова)"></span>
+              <span class="bar stuck" title="Зависло · Личное: соционика — тип личности в систему (с 17.08)"></span>
+              <span class="bar stuck" title="Зависло · Личное развитие: изучить Sequoia AI Ascent 2025 (47 дн.)"></span>
+            </div>
+          </div>
+
+          <div class="barcode-meta">
+            <div class="legend">
+              <span class="legend-item"><span class="legend-tick done"></span>Готово за неделю 4</span>
+              <span class="legend-item"><span class="legend-tick active"></span>В работе 1</span>
+              <span class="legend-item"><span class="legend-tick plan"></span>В плане 18</span>
+              <span class="legend-item"><span class="legend-tick stuck"></span>Зависло 6</span>
+            </div>
+            <span>1 черта = 1 моя карточка · всего 29</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-column content -->
+    <main class="main-grid">
+      <!-- 3. Primary Column: Expanded "Сейчас" + Quiet List -->
+      <section class="card work-panel" aria-label="Задачи">
+        <div class="panel-toolbar">
+          <div class="tabs" role="tablist" aria-label="Фильтр задач">
+            <span class="tab is-active" role="tab" aria-selected="true">Сегодня и просрочено <span class="tab-count">2</span></span>
+            <span class="tab" role="tab" aria-selected="false">В работе <span class="tab-count">7</span></span>
+            <span class="tab" role="tab" aria-selected="false">Дальше <span class="tab-count">4</span></span>
+          </div>
+          <span class="sort-hint">По сроку</span>
+        </div>
+
+        <!-- Expanded single focus task: Сейчас -->
+        <article class="now-card" aria-label="Задача сейчас">
+          <div class="now-head">
+            <div class="now-title-group">
+              <div class="ring-lg" aria-label="Прогресс 3 из 5">
+                <svg viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="16.5" fill="none" stroke="var(--ring-track)" stroke-width="3" />
+                  <circle cx="20" cy="20" r="16.5" fill="none" stroke="var(--ring-fill)" stroke-width="3"
+                          stroke-linecap="round" stroke-dasharray="103.67" stroke-dashoffset="41.47" />
+                </svg>
+                <span class="ring-lg-val">3/5</span>
+              </div>
+              <div>
+                <div class="now-meta">
+                  <span class="now-kicker">Сейчас</span>
+                  <span class="now-dir">Найм</span>
+                  <span class="now-ref">GitHub #651</span>
+                </div>
+                <h2 class="now-title">Продолжить поиск работы: компании напрямую, сообщества и адресные отклики</h2>
+              </div>
+            </div>
+
+            <div class="now-deadline">
+              <span class="status-pill is-danger">ПЕРЕНЕСЕНО 3×</span>
+              <span class="due-text is-danger">Сегодня, 30.11</span>
+            </div>
+          </div>
+
+          <div class="now-body">
+            <div class="subtasks-col">
+              <span class="micro-label">Осталось подзадач · 2 из 5</span>
+              <ul class="subtask-list">
+                <li class="subtask-item">
+                  <span class="subtask-dot is-today" aria-hidden="true"></span>
+                  <div class="subtask-text">
+                    <span class="subtask-date is-today">30.11 сегодня</span> — Отправить 5 адресных откликов напрямую в компании
+                    <span class="subtask-note">перенесено 3 раза</span>
+                  </div>
+                </li>
+                <li class="subtask-item">
+                  <span class="subtask-dot is-soon" aria-hidden="true"></span>
+                  <div class="subtask-text">
+                    <span class="subtask-date is-soon">01.12 завтра</span> — Опубликовать короткий питч в 2 профильных сообществах
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="why-box">
+              <div class="why-head">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M8 2.2 14.3 13.2a.7.7 0 0 1-.6 1.05H2.3a.7.7 0 0 1-.6-1.05L8 2.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+                  <path d="M8 6.2v3.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                  <circle cx="8" cy="11.7" r=".75" fill="currentColor"/>
+                </svg>
+                <span>Почему сейчас</span>
+              </div>
+              <p class="why-text">
+                Срок сегодня, перенесено 3 раза. Найм — главный источник дохода к цели месяца.
+              </p>
+            </div>
+          </div>
+
+          <div class="now-footer">
+            <div class="now-actions">
+              <!-- Button #2 of 3 -->
+              <button type="button" class="btn btn-primary">
+                <span>Начать отклики</span>
+                <span class="btn-arrow" aria-hidden="true">↗</span>
+              </button>
+              <!-- Button #3 of 3 -->
+              <button type="button" class="btn btn-secondary">Перенести</button>
+            </div>
+            <span class="now-footnote">3 из 5 готово · в работе 12 дн.</span>
+          </div>
+        </article>
+
+        <!-- Quiet list of remaining tasks (zero buttons) -->
+        <div class="quiet-list" aria-label="Остальные задачи">
+          <div class="task-row">
+            <div class="ring-sm" aria-label="Прогресс 1 из 3">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-track)" stroke-width="2.2" />
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--bar-stuck)" stroke-width="2.2"
+                        stroke-linecap="round" stroke-dasharray="69.11" stroke-dashoffset="46.07" />
+              </svg>
+              <span class="ring-sm-val">1/3</span>
+            </div>
+            <div class="task-info">
+              <span class="task-name">Уточнить условия AI-мастерских</span>
+              <span class="task-dir">Заказы kAIros</span>
+            </div>
+            <div class="task-end">
+              <span class="status-pill is-danger">зависло</span>
+              <span class="task-due is-danger">просрочено 28.11</span>
+            </div>
+          </div>
+
+          <div class="task-row">
+            <div class="ring-sm" aria-label="Прогресс 1 из 4">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-track)" stroke-width="2.2" />
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-fill)" stroke-width="2.2"
+                        stroke-linecap="round" stroke-dasharray="69.11" stroke-dashoffset="51.83" />
+              </svg>
+              <span class="ring-sm-val">1/4</span>
+            </div>
+            <div class="task-info">
+              <span class="task-name">Подвести итоги 2026 по YearCompass</span>
+              <span class="task-dir">Личное</span>
+            </div>
+            <div class="task-end">
+              <span class="status-pill is-mono">в плане</span>
+              <span class="task-due">срок 20.12</span>
+            </div>
+          </div>
+
+          <div class="task-row">
+            <div class="ring-sm" aria-label="Без подзадач">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-track)" stroke-width="2.2" />
+              </svg>
+            </div>
+            <div class="task-info">
+              <span class="task-name">Соционика: тип личности в систему</span>
+              <span class="task-dir">Личное</span>
+            </div>
+            <div class="task-end">
+              <span class="status-pill is-danger">зависло</span>
+              <span class="task-due">в работе с 17.08</span>
+            </div>
+          </div>
+
+          <div class="task-row">
+            <div class="ring-sm" aria-label="Без подзадач">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-track)" stroke-width="2.2" />
+              </svg>
+            </div>
+            <div class="task-info">
+              <span class="task-name">Изучить Sequoia AI Ascent 2025</span>
+              <span class="task-dir">Личное развитие</span>
+            </div>
+            <div class="task-end">
+              <span class="status-pill is-danger">зависло</span>
+              <span class="task-due">47 дн. без хода</span>
+            </div>
+          </div>
+
+          <div class="task-row">
+            <div class="ring-sm" aria-label="Без подзадач">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="var(--ring-track)" stroke-width="2.2" />
+              </svg>
+            </div>
+            <div class="task-info">
+              <span class="task-name">Проверить пробелы в партнёрских договорённостях kAIros</span>
+              <span class="task-dir">Заказы kAIros</span>
+            </div>
+            <div class="task-end">
+              <span class="status-pill is-mono">в плане</span>
+              <span class="task-due">без срока</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="list-footer">
+          <span>Показано 5 из 13</span>
+          <a href="#all-tasks" class="quiet-link">Все задачи ›</a>
+        </div>
+      </section>
+
+      <!-- 4. Right Column: Directions Matrix + Overnight Changes -->
+      <aside class="side-col" aria-label="Обзор направлений и изменений">
+        <!-- 4a. Directions Matrix -->
+        <section class="card matrix-card" aria-label="Направления">
+          <div>
+            <div class="card-head">
+              <h2 class="card-title">Направления</h2>
+              <span class="micro-label">7 сфер</span>
+            </div>
+            <p class="card-subtitle">1 квадрат = 1 карточка, цвет — состояние</p>
+          </div>
+
+          <div class="matrix-list">
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Найм</span>
+                <span class="dir-signal is-warn">срок сегодня</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq done" title="Готово · обновить резюме"></span>
+                <span class="sq active" title="В работе · компании напрямую и отклики"></span>
+                <span class="sq plan" title="В плане · короткий питч-кейс"></span>
+                <span class="sq plan" title="В плане · список 15 целевых компаний"></span>
+                <span class="sq plan" title="В плане · проверить ответы по откликам"></span>
+                <span class="sq plan" title="В плане · черновик сопроводительного"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Заказы kAIros</span>
+                <span class="dir-signal is-danger">2 зависло</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq done" title="Готово · смета клиенту"></span>
+                <span class="sq done" title="Готово · созвон по AI-воркшопу"></span>
+                <span class="sq plan" title="В плане · партнёрские договорённости"></span>
+                <span class="sq plan" title="В плане · пакет AI-аудита"></span>
+                <span class="sq plan" title="В плане · обновить кейс для сайта"></span>
+                <span class="sq plan" title="В плане · дебиторка за ноябрь"></span>
+                <span class="sq stuck" title="Зависло · уточнить условия AI-мастерских"></span>
+                <span class="sq stuck" title="Зависло · шаблон КП"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Мементо</span>
+                <span class="dir-signal is-danger">1 зависло</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq done" title="Готово · ревью схемы авторизации"></span>
+                <span class="sq plan" title="В плане · согласовать макет онбординга"></span>
+                <span class="sq plan" title="В плане · проверить логи миграции"></span>
+                <span class="sq plan" title="В плане · обновить чек-лист релиза"></span>
+                <span class="sq stuck" title="Зависло · финализировать ТЗ на аналитику"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Бобы</span>
+                <span class="dir-signal is-warn">ждём 11 дн.</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq plan" title="В плане · план закупки на декабрь"></span>
+                <span class="sq plan" title="В плане · проверить остатки по складу"></span>
+                <span class="sq stuck" title="Зависло · выгрузка остатков"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Писарь</span>
+                <span class="dir-signal">тишина 9 дн.</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq plan" title="В плане · структура следующего поста"></span>
+                <span class="sq plan" title="В плане · собрать заметки за месяц"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name is-empty">Здоровье</span>
+                <span class="dir-signal">нет задач</span>
+              </div>
+              <div class="dir-empty-line" aria-label="Нет карточек">
+                <span class="sq-empty"></span>
+                <span class="sq-empty"></span>
+                <span class="sq-empty"></span>
+              </div>
+            </div>
+
+            <div class="dir-row">
+              <div class="dir-top">
+                <span class="dir-name">Личное развитие</span>
+                <span class="dir-signal is-danger">2 зависло</span>
+              </div>
+              <div class="dir-squares">
+                <span class="sq plan" title="В плане · YearCompass 2026"></span>
+                <span class="sq plan" title="В плане · разобрать сохранённые статьи"></span>
+                <span class="sq plan" title="В плане · план чтения на зиму"></span>
+                <span class="sq stuck" title="Зависло · Соционика с 17.08"></span>
+                <span class="sq stuck" title="Зависло · Sequoia AI Ascent 2025"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4b. Changes Since Yesterday -->
+        <section class="card changes-card" aria-label="Изменилось со вчера">
+          <div class="changes-head">
+            <span class="changes-dot" aria-hidden="true"></span>
+            <h2 class="micro-label">Изменилось со вчера</h2>
+          </div>
+
+          <div class="change-list">
+            <div class="change-item">
+              <span class="change-badge is-ok" aria-hidden="true">✓</span>
+              <div>
+                <p class="change-text"><strong>Владислав закрыл:</strong> Проверить деплой тестового стенда</p>
+                <p class="change-meta">Мементо · вчера, 19:40</p>
+              </div>
+            </div>
+
+            <div class="change-item">
+              <span class="change-badge" aria-hidden="true">+</span>
+              <div>
+                <p class="change-text"><strong>Новое на тебе:</strong> Согласовать макет онбординга</p>
+                <p class="change-meta">Мементо · сегодня, 08:15</p>
+              </div>
+            </div>
+
+            <div class="change-item">
+              <span class="change-badge is-warn" aria-hidden="true">!</span>
+              <div>
+                <p class="change-text"><strong>Воскобойников:</strong> ждём 11 дн. — Выгрузка остатков</p>
+                <p class="change-meta">Бобы · без ответа с 19.11</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- 5. Source Status Footer -->
+    <footer class="sources-footer">
+      <div class="sources-status">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Таска · 5 досок · обновлено 2 мин назад · Vault от 29.11</span>
+      </div>
+      <span>Read-only · локальный кэш</span>
+    </footer>
+  </div>
+</body>
+</html>

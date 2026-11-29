@@ -12,7 +12,31 @@ export type Config = {
   publicUrlAliases?: string[];
   botUsername: string;
   telegramApiProxy?: string;
+  hq?: HqConfig;
 };
+
+export type HqConfig = { ownerUserId?: string; vaultPath?: string; timezone: string; inProgressLimit: number; stallDays: number };
+
+export const HQ_DEFAULT_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
+// HQ settings are all optional and never fail startup: bad values fall back to defaults.
+function lenientPositiveInteger(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return value && Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function hqConfig(env: NodeJS.ProcessEnv): HqConfig {
+  const timezone = env.HQ_TIMEZONE?.trim() ?? '';
+  let valid = false;
+  try { new Intl.DateTimeFormat('en-CA', { timeZone: timezone }); valid = Boolean(timezone); } catch { valid = false; }
+  return {
+    ownerUserId: /^[1-9]\d{0,18}$/.test(env.HQ_OWNER_USER_ID?.trim() ?? '') ? env.HQ_OWNER_USER_ID!.trim() : undefined,
+    vaultPath: env.HQ_VAULT_PATH?.trim() || undefined,
+    timezone: valid ? timezone : HQ_DEFAULT_TIMEZONE,
+    inProgressLimit: lenientPositiveInteger(env.HQ_IN_PROGRESS_LIMIT, 4),
+    stallDays: lenientPositiveInteger(env.HQ_STALL_DAYS, 5)
+  };
+}
 
 function positiveInteger(name: string, fallback: number): number {
   const value = Number(process.env[name] ?? fallback);
@@ -54,6 +78,7 @@ export function loadConfig(): Config {
     publicUrl: publicOrigin(process.env.PUBLIC_URL ?? 'https://task.kairos-ai.ru'),
     publicUrlAliases: process.env.PUBLIC_URL_ALIASES ? [...new Set(process.env.PUBLIC_URL_ALIASES.split(',').map(value => publicOrigin(value.trim())))] : [],
     botUsername,
-    telegramApiProxy: process.env.TELEGRAM_API_PROXY || undefined
+    telegramApiProxy: process.env.TELEGRAM_API_PROXY || undefined,
+    hq: hqConfig(process.env)
   };
 }

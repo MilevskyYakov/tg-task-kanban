@@ -206,7 +206,7 @@ export async function updateProject(db: Database, userId: string, boardId: strin
   return transaction ? run(transaction) : withBoardLock(db, boardId, run);
 }
 
-const taskColumns = `t.id, t.board_id, t.project_id, p.name AS project_name, t.creator_user_id, t.assignee_user_id,
+export const taskColumns = `t.id, t.board_id, t.project_id, p.name AS project_name, t.creator_user_id, t.assignee_user_id,
   (SELECT status FROM boards WHERE id = t.board_id) AS board_status,
   assignee.first_name AS assignee_name,
   t.title, t.description, t.status, t.priority, t.importance, t.urgency, t.deadline, t.wait_reason, t.wait_check_at, t.issue_url,
@@ -465,6 +465,18 @@ async function canReadTask(db: Database | pg.PoolClient, userId: string, boardId
 }
 
 type CollaborationPage = { after: string | null; createdAt: string | null; limit: number };
+// Paged timeline never selects the raw audit snapshots; it exposes only a computed, minimal diff.
+const auditChangesSql = `CASE WHEN e.action = 'updated' AND e.before_data IS NOT NULL AND e.after_data IS NOT NULL THEN (
+    SELECT COALESCE(jsonb_agg(jsonb_build_object('field', c.field, 'from', c.before_value, 'to', c.after_value)), '[]'::jsonb)
+    FROM (VALUES
+      ('deadline', COALESCE(e.before_data->>'deadline_date', e.before_data->>'deadline'), COALESCE(e.after_data->>'deadline_date', e.after_data->>'deadline')),
+      ('status', e.before_data->>'status', e.after_data->>'status'),
+      ('assignee', COALESCE((SELECT first_name FROM users WHERE id = (e.before_data->>'assignee_user_id')::bigint), e.before_data->>'assignee_user_id'), COALESCE((SELECT first_name FROM users WHERE id = (e.after_data->>'assignee_user_id')::bigint), e.after_data->>'assignee_user_id')),
+      ('title', e.before_data->>'title', e.after_data->>'title'),
+      ('project', COALESCE((SELECT name FROM projects WHERE id = (e.before_data->>'project_id')::uuid), e.before_data->>'project_id'), COALESCE((SELECT name FROM projects WHERE id = (e.after_data->>'project_id')::uuid), e.after_data->>'project_id'))
+    ) AS c(field, before_value, after_value) WHERE c.before_value IS DISTINCT FROM c.after_value
+  ) ELSE '[]'::jsonb END AS changes,`;
+
 export async function taskCollaboration(db: Database | pg.PoolClient, userId: string, boardId: string, taskId: string,
   pages?: { comments: CollaborationPage; timeline: CollaborationPage }) {
   if (!await canReadTask(db, userId, boardId, taskId)) return null;
@@ -478,7 +490,7 @@ export async function taskCollaboration(db: Database | pg.PoolClient, userId: st
       WHERE task_id = $1 AND board_id = $2 ORDER BY position`, [taskId, boardId]),
     db.query(`SELECT id, kind, url, telegram_file_id, file_name, mime_type, file_size, created_at
       FROM task_attachments WHERE task_id = $1 AND board_id = $2 ORDER BY created_at, id`, [taskId, boardId]),
-    db.query(`SELECT e.id, e.action, ${pages ? '' : 'e.before_data, e.after_data,'} e.created_at, u.first_name AS actor_name
+    db.query(`SELECT e.id, e.action, ${pages ? auditChangesSql : 'e.before_data, e.after_data,'} e.created_at, u.first_name AS actor_name
       FROM task_audit_events e JOIN users u ON u.id = e.actor_user_id WHERE e.task_id = $1 AND e.board_id = $2
       ${pages ? 'AND ($3::uuid IS NULL OR (e.created_at, e.id) > ($4::timestamptz, $3::uuid))' : ''}
       ORDER BY e.created_at, e.id ${pages ? 'LIMIT $5' : ''}`,

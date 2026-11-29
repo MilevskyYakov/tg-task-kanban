@@ -260,7 +260,7 @@ async function runTool(db: Database, keyHash: string, name: ToolName, raw: unkno
       const comments = paged(data.comments, args.commentLimit, 'comment');
       const timeline = paged(data.timeline, args.timelineLimit, 'event');
       const dto = { checklist: data.checklist.map((item: Record<string, any>) => ({ id: item.id, text: item.text, position: item.position, completed: item.completed_at !== null, completedByUserId: item.completed_by })), attachments: data.attachments.map(({telegram_file_id, ...rest}: Record<string, any>) => rest) };
-      const timelineDto = timeline.items.map((event: Record<string, any>) => ({ id: event.id, action: event.action, actorName: event.actor_name, createdAt: event.created_at }));
+      const timelineDto = timeline.items.map((event: Record<string, any>) => ({ id: event.id, action: event.action, actorName: event.actor_name, createdAt: event.created_at, changes: event.changes ?? [] }));
       return { data: {comments: comments.items.map(({author_user_id, author_name, ...c}: Record<string, any>) => ({...c, authorUserId: author_user_id, authorName: author_name})), commentNextCursor: comments.nextCursor, checklist: dto.checklist, attachments: dto.attachments, timeline: timelineDto, timelineNextCursor: timeline.nextCursor}, notify: [] as string[] };
     }
     if (name === 'add_task_comment' || name === 'add_checklist_item' || name === 'update_checklist_item' || name === 'delete_checklist_item' || name === 'add_task_attachment') {
