@@ -1,5 +1,8 @@
-export function UnavailableState() {
-  return <div className="hq-state" role="status"><h1>Раздел недоступен</h1><p>Этот раздел не существует или у вас нет к нему доступа.</p></div>;
+export function UnavailableState({ browser = false, rejected = false }: { browser?: boolean; rejected?: boolean }) {
+  const text = rejected ? 'Ссылка для входа устарела или уже использована. Напишите боту /hq, чтобы получить новую.'
+    : browser ? 'Чтобы открыть раздел в браузере, напишите боту /hq и откройте присланную ссылку.'
+    : 'Этот раздел не существует или у вас нет к нему доступа.';
+  return <div className="hq-state" role="status"><h1>Раздел недоступен</h1><p>{text}</p></div>;
 }
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {

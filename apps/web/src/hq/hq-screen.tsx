@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import './hq.css';
 import type { HqActionName, HqOverview, HqTask } from './contract';
-import { fetchOverview, HqHttpError, postAction, taskLink } from './api';
+import { fetchOverview, HqHttpError, inTelegram, postAction, taskLink, telegramTaskLink, wasLoginRejected } from './api';
 import { createFixtureOverview } from './fixture';
 import { createSparseOverview } from './fixture-sparse';
 import { Changes } from './changes';
@@ -19,7 +19,10 @@ const useFixture = fixtureName === '1' || fixtureName === 'sparse';
 const loadFixture = () => Promise.resolve(fixtureName === 'sparse' ? createSparseOverview() : createFixtureOverview());
 const NOTICE_MS = 3500;
 
-const openInTaska = (boardId: string, taskId: string) => { location.assign(taskLink(boardId, taskId)); };
+const openInTaska = (boardId: string, taskId: string) => {
+  if (inTelegram()) { location.assign(taskLink(boardId, taskId)); return; }
+  void telegramTaskLink(boardId, taskId).then((url) => { location.assign(url); }, () => { location.assign(taskLink(boardId, taskId)); });
+};
 
 function Dashboard({ overview, onAction }: { overview: HqOverview; onAction: (task: HqTask, action: HqActionName, date?: string) => void }) {
   return <div className="hq-shell">
@@ -63,7 +66,7 @@ export function HqScreen() {
 
   return <div className="hq">
     {state.kind === 'loading' && <HqSkeleton/>}
-    {state.kind === 'unavailable' && <UnavailableState/>}
+    {state.kind === 'unavailable' && <UnavailableState browser={!inTelegram()} rejected={wasLoginRejected()}/>}
     {state.kind === 'error' && <ErrorState onRetry={retry}/>}
     {state.kind === 'ready' && <Dashboard overview={state.overview} onAction={onAction}/>}
     {notice && <p className="hq-notice" role="status">{notice}</p>}

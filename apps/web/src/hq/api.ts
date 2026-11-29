@@ -1,4 +1,4 @@
-import { api, json } from '../api';
+import { api, ApiError, json } from '../api';
 import type { HqActionRequest, HqActionResponse, HqOverview } from './contract';
 
 export class HqHttpError extends Error {
@@ -21,12 +21,28 @@ async function hqRequest<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 let session: Promise<void> | undefined;
+let loginRejected = false;
 
-/** Reuses the app's Telegram initData -> session cookie bootstrap. Outside Telegram an existing cookie is used as is. */
+export const inTelegram = (): boolean => Boolean(window.Telegram?.WebApp?.initData);
+/** true after a browser login link was refused (expired or already used). */
+export const wasLoginRejected = (): boolean => loginRejected;
+
+/** One-time browser link from the bot (/hq): ?login=<token>. The token leaves the URL and history before it is sent. */
+async function redeemLoginLink(token: string): Promise<void> {
+  history.replaceState(history.state, '', location.pathname);
+  try { await api('/api/hq/login', json('POST', { token })); }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 401) { loginRejected = true; return; } // an older cookie may still work
+    throw error;
+  }
+}
+
+/** Telegram: initData -> session cookie (as in the app). Browser: a login link if present, otherwise the existing cookie. */
 export function ensureSession(): Promise<void> {
   const initData = window.Telegram?.WebApp?.initData;
-  if (!initData) return Promise.resolve();
-  session ??= api('/api/auth/telegram', json('POST', { initData })).then(() => undefined, (error: unknown) => {
+  const token = initData ? null : new URLSearchParams(location.search).get('login');
+  if (!initData && !token) return Promise.resolve();
+  session ??= (initData ? api('/api/auth/telegram', json('POST', { initData })).then(() => undefined) : redeemLoginLink(token!)).catch((error: unknown) => {
     session = undefined;
     throw error;
   });
@@ -45,3 +61,11 @@ export async function postAction(boardId: string, taskId: string, body: HqAction
 
 /** Opens the task in the regular Taska task view (same deep link the bot uses: start param task_<board>_<task>). */
 export const taskLink = (boardId: string, taskId: string): string => `/?startapp=task_${boardId}_${taskId}`;
+
+/** Outside Telegram the task view needs the Mini App: open the same deep link through the bot. */
+export async function telegramTaskLink(boardId: string, taskId: string): Promise<string> {
+  const { botUrl } = await api<{ botUrl: string }>('/api/bot-entry');
+  const bot = /^https:\/\/t\.me\/([A-Za-z0-9_]{5,32})\?/.exec(botUrl)?.[1];
+  if (!bot) throw new Error('Invalid bot entry');
+  return `https://t.me/${bot}?startapp=task_${boardId}_${taskId}`;
+}

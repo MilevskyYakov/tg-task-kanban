@@ -66,6 +66,18 @@ export async function login(db: Database, telegram: TelegramUser, sessionSeconds
   } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
 }
 
+/** Session for an existing user (HQ browser login); same cookie format and lifetime as Telegram login. */
+export async function createSession(db: Database, userId: string, sessionSeconds: number, secret: string): Promise<string> {
+  const token = randomBytes(32).toString('base64url');
+  await db.query("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + ($3 * interval '1 second'))", [tokenHash(token, secret), userId, sessionSeconds]);
+  return token;
+}
+
+export async function userIdByTelegramId(db: Database, telegramId: number): Promise<string | null> {
+  const result = await db.query<{id: string}>('SELECT id FROM users WHERE telegram_id = $1', [telegramId]);
+  return result.rows[0]?.id ?? null;
+}
+
 export async function sessionUserId(db: Database, token: string | undefined, secret: string): Promise<string | null> {
   if (!token) return null;
   const result = await db.query<{user_id: string}>(`SELECT user_id FROM sessions
