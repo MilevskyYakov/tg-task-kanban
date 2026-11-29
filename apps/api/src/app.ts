@@ -506,6 +506,7 @@ export function buildApp(config: Config, db: Database) {
     return recurrence ?? reply.code(403).send({ error: 'recurrence action is not allowed' });
   });
 
+  const hq = registerHq(app, config, db, sendTaskNotification);
   app.post<{Body: TelegramUpdate}>('/api/telegram/webhook', async (request, reply) => {
     if (request.headers['x-telegram-bot-api-secret-token'] !== config.webhookSecret) return reply.code(401).send({ error: 'invalid webhook secret' });
     const update = request.body;
@@ -531,6 +532,12 @@ export function buildApp(config: Config, db: Database) {
       (update.message.migrate_to_chat_id !== undefined && !Number.isSafeInteger(update.message.migrate_to_chat_id)) ||
       (update.message.migrate_from_chat_id !== undefined && !Number.isSafeInteger(update.message.migrate_from_chat_id)))) return reply.code(400).send({ error: 'invalid message' });
     if (update.message?.chat.type === 'private' && typeof update.message.text === 'string') {
+      const hqCommand = /^\/hq(?:@([A-Za-z0-9_]+))?(?:\s|$)/.exec(update.message.text);
+      if (hqCommand && (!hqCommand[1] || hqCommand[1].toLowerCase() === config.botUsername.toLowerCase())) {
+        const delivery = await hq.loginCommand(update.message.chat.id);
+        if (delivery === 'failed') request.log.warn({ delivery }, 'HQ login link not delivered; owner can repeat /hq');
+        return { ok: true, delivery };
+      }
       const command = /^\/(start|help)(?:@([A-Za-z0-9_]+))?(?:\s|$)/.exec(update.message.text);
       if (command && (!command[2] || command[2].toLowerCase() === config.botUsername.toLowerCase())) {
         if (!Number.isSafeInteger(update.message.message_id) || update.message.message_id <= 0) return reply.code(400).send({ error: 'invalid message id' });
@@ -557,7 +564,7 @@ export function buildApp(config: Config, db: Database) {
     return { ok: true };
   });
 
-  registerHq(app, config, db, sendTaskNotification);
+
   registerMcp(app, config, db, sendTaskNotification);
   app.setNotFoundHandler((request, reply) => /^\/(api|health)(\/|\?|$)/.test(request.url) || request.url.startsWith('/mcp') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'));
   return app;
