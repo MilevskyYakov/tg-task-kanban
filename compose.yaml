@@ -10,6 +10,9 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:2240:2240"
+    volumes:
+      # HQ: read-only Vault clone; empty folder if HQ is not configured.
+      - ./hq-vault:/vault:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2240/health"]
       interval: 10s

@@ -19,3 +19,4 @@ artifacts/ux/exports
 **/*.pen
 playwright-report
 test-results
+hq-vault

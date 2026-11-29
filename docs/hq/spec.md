@@ -73,3 +73,4 @@
 
 - Разметка направлений в Vault: [`directions-proposal.md`](directions-proposal.md) — предложение, применяется только после подтверждения владельца.
 - MCP: `get_task_collaboration` должен отдавать в timeline, что именно изменилось (поле `changes: [{field, from, to}]` для deadline/status/assignee/title/project).
+- Запуск на сервере: [`launch.md`](launch.md).
