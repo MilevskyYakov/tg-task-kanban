@@ -1,57 +1,44 @@
 # Запуск HQ на сервере
 
-Выполнять после мёрджа PR с HQ и по общему [release runbook](../release-runbook.md): backup, миграции и polling не меняются. Новых миграций у HQ нет.
+Запущено 30.11.2026 на `kairos-crm`, релиз `releases/hq-6db7daf` (образ `tasca:hq-6db7daf`). Миграций у HQ нет. Polling-приёмник на время переключения останавливался и запускался снова.
 
-## 1. Vault на сервере
+## Вход
 
-HQ читает копию GERDA2.0 только на чтение. Compose монтирует `./hq-vault` в контейнер как `/vault:ro`. Папка в `.gitignore` и `.dockerignore`, в образ не попадает.
+Ссылка `https://t.me/tasca_app_bot?startapp=hq` или путь `/hq`. Видит только `HQ_OWNER_USER_ID`, остальным 404. Если в адресе есть `?startapp=...` (переход из HQ к задаче), он важнее параметра запуска Telegram.
+
+## Vault на сервере
+
+- Копия: `/opt/tg-task-kanban/hq-vault`, sparse checkout только `*.md` (без PDF, документов и `.obsidian`), `--depth 1`.
+- Доступ: deploy key только на чтение `/root/.ssh/gerda_hq_readonly`, в GERDA2.0 назван `tasca-hq-vault-readonly (kairos-crm)`.
+- Обновление: [`ops/hq-vault-sync.sh`](../../ops/hq-vault-sync.sh) из crontab root раз в 15 минут, лог `/var/log/hq-vault-sync.log`. Перезапуск приложения не нужен: Vault читается при каждом открытии HQ.
+- Compose монтирует `./hq-vault` в контейнер как `/vault:ro`. Папка в `.gitignore` и `.dockerignore`.
+
+Первичная настройка (если копию нужно пересоздать):
 
 ```bash
 cd /opt/tg-task-kanban
-# deploy key только на чтение, добавленный в GitHub → GERDA2.0 → Settings → Deploy keys
-ssh-keygen -t ed25519 -N '' -f ~/.ssh/gerda_readonly -C hq-vault
-GIT_SSH_COMMAND='ssh -i ~/.ssh/gerda_readonly -o IdentitiesOnly=yes' \
-  git clone --depth 1 git@github.com:MilevskyYakov/GERDA2.0.git hq-vault
-chmod -R o+rX hq-vault   # контейнер работает от пользователя node
+export GIT_SSH_COMMAND='ssh -i /root/.ssh/gerda_hq_readonly -o IdentitiesOnly=yes'
+git clone -q --depth 1 --filter=blob:none --no-checkout git@github.com:MilevskyYakov/GERDA2.0.git hq-vault
+cd hq-vault && git sparse-checkout set --no-cone '*.md' '!/.obsidian/' '!/.trash/' && git checkout -q main && chmod -R o+rX .
 ```
 
-Обновление раз в 15 минут (crontab пользователя, который делал clone):
+## Переменные
 
-```cron
-*/15 * * * * cd /opt/tg-task-kanban/hq-vault && GIT_SSH_COMMAND='ssh -i ~/.ssh/gerda_readonly -o IdentitiesOnly=yes' git pull --ff-only -q && chmod -R o+rX .
-```
+В `.env`: `HQ_OWNER_USER_ID=1` (`users.id` владельца), `HQ_VAULT_PATH=/vault`. Остальные HQ-переменные из `.env.example` имеют значения по умолчанию.
 
-Перезапуск приложения после pull не нужен: Vault читается при каждом открытии `/hq`.
+## Выпуск новой версии
 
-## 2. Переменные
+Как и прежние релизы: исходники в `releases/<имя>/source`, `docker build`, копии `compose.yaml` и `.env` и `pg_dump` в каталог релиза, замена `image:` в `compose.yaml`, остановка приёмника, `docker compose -p tg-task-kanban up -d --no-deps --no-build --wait app`, запуск приёмника, проверки:
 
 ```bash
-docker compose exec -T db psql -U task -d task -Atc \
-  "select id, first_name, username from users where telegram_id = <твой telegram id>"
-```
-
-В `.env` дописать (остальные HQ-переменные из `.env.example` можно не трогать):
-
-```
-HQ_OWNER_USER_ID=<id из запроса>
-HQ_VAULT_PATH=/vault
-```
-
-## 3. Deploy и проверка
-
-```bash
-docker compose build && docker compose up -d app
 curl --fail http://127.0.0.1:2240/health
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:2240/api/hq/overview   # без сессии: 404
+curl -s -o /dev/null -w '%{http_code}\n' https://tasca.kairos-ai.ru/api/hq/overview   # без сессии: 404
 ```
-
-Открыть Таску из Telegram, перейти на `/hq`. Проверить: сводка и «Сейчас» совпадают с задачами, внизу «Vault» без ошибки, цель месяца на месте, одно действие (например, «Перенести») появилось в истории задачи.
 
 ## Откат
 
-Убрать `HQ_OWNER_USER_ID` из `.env` и выполнить `docker compose up -d app`: раздел снова отдаёт 404. Данные Таски HQ не меняет, кроме быстрых действий, которые пишутся в аудит как обычные правки.
+Вернуть `compose.before.yaml` и `env.before` из каталога релиза и выполнить `docker compose -p tg-task-kanban up -d --no-deps --no-build app`. Чтобы только выключить HQ, достаточно убрать `HQ_OWNER_USER_ID` из `.env` и перезапустить app. Данные Таски HQ не меняет, кроме быстрых действий, которые пишутся в аудит как обычные правки.
 
-## Перед запуском в Vault
+## Известные ограничения
 
-- Разметка направлений (`taska:`, `hq_*`) должна быть закоммичена и запушена в GERDA2.0, иначе серверная копия её не увидит.
-- `Я/Цели/Найм` локально — симлинк на `~/Projects/Карьера`, в Git страницы `Найм.md` нет. На сервере направление «Найм» превратится в обычный проект «Найм — удалённая работа» без `hq_name` и следующего шага.
+- `Я/Цели/Найм` в Vault — симлинк на `~/Projects/Карьера`, у которой нет remote. На сервере направление «Найм» показывается как проект «Найм — удалённая работа» без `hq_name` и следующего шага.
