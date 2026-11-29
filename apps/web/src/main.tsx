@@ -32,6 +32,7 @@ import { Landing } from './landing';
 import { ChatBoards, ChatInvite } from './chat-boards';
 import { BoardDeletionAction, DeletedBoards } from './board-deletion';
 import { HqScreen } from './hq/hq-screen';
+import { isHqEntry, startParamFrom } from './hq/entry';
 
 type TaskView = 'list' | 'kanban' | 'matrix';
 type FilterChoice = 'project';
@@ -258,7 +259,7 @@ function App() {
           setProfileName([telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(' '));
           setProfileUsername(telegramUser.username ? `@${telegramUser.username}` : '');
         }
-        const startup = resolveStartupContext(webApp.initDataUnsafe?.start_param ?? new URLSearchParams(location.search).get('startapp') ?? undefined);
+        const startup = resolveStartupContext(startParamFrom(location.search, webApp.initDataUnsafe?.start_param));
         let chatEntry: string | undefined;
         if (startup.surface === 'entry') setEntryPath(startup.path);
         if (startup.surface === 'board-link') {
@@ -1057,4 +1058,4 @@ function App() {
   return <AppShell message={message} navigation={navigation} navigate={navigate}><SettingsScreen>{boardList}</SettingsScreen></AppShell>;
 }
 const fixture = new URLSearchParams(location.search).get('fixture');
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{fixture === 'foundation' ? <FoundationFixture/> : location.pathname === '/hq' ? <HqScreen/> : <App/>}</React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{fixture === 'foundation' ? <FoundationFixture/> : isHqEntry(location.pathname, startParamFrom(location.search, window.Telegram?.WebApp?.initDataUnsafe?.start_param)) ? <HqScreen/> : <App/>}</React.StrictMode>);
