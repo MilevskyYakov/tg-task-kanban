@@ -67,7 +67,7 @@ test('MCP collaboration SQL pages bound history rows and columns while preservin
     const checkBounds = (commentLimit: number, timelineLimit: number) => {
       for (const [table, limit, columns] of [
         ['task_comments',commentLimit,['id','body','created_at','author_user_id','author_name']],
-        ['task_audit_events',timelineLimit,['id','action','created_at','actor_name']]
+        ['task_audit_events',timelineLimit,['id','action','changes','created_at','actor_name']]
       ] as const) {
         const reads = queries.filter((query) => query.text.includes(table));
         assert.ok(reads.length >= 1 && reads.length <= 2, 'one page and at most one anchor lookup per stream');

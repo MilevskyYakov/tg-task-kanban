@@ -19,3 +19,6 @@ test-results/
 
 # Local third-party references for #133; not redistribution assets.
 artifacts/ux/tasca-v03/references/
+
+# HQ: server-side Vault clone, never in Git or the image.
+hq-vault/
