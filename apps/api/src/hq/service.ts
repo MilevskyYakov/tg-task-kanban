@@ -32,6 +32,7 @@ export async function loadOverview(config: Config, db: Database, ownerId: string
     tasks, events, now, config: settings, boards: boards.length,
     directions,
     monthGoal: vault.ok ? vault.monthGoal : null,
+    week: vault.ok ? vault.week : null,
     vault: vault.ok ? { ok: true, snapshotAt: vault.snapshotAt, error: null } : { ok: false, snapshotAt: null, error: vault.error }
   });
 }

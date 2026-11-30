@@ -2,7 +2,7 @@ import { api, ApiError, json } from '../api';
 import type { HqActionRequest, HqActionResponse, HqOverview } from './contract';
 
 export class HqHttpError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly incompleteChecklist: number | null = null) {
     super(message);
   }
 }
@@ -11,11 +11,13 @@ async function hqRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, { credentials: 'same-origin', ...init });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
+    let incompleteChecklist: number | null = null;
     try {
-      const body = await response.json() as { error?: string };
+      const body = await response.json() as { error?: string; incompleteChecklist?: number };
       if (body.error) message = body.error;
+      if (typeof body.incompleteChecklist === 'number') incompleteChecklist = body.incompleteChecklist;
     } catch { /* non-JSON error body */ }
-    throw new HqHttpError(response.status, message);
+    throw new HqHttpError(response.status, message, incompleteChecklist);
   }
   return response.json() as Promise<T>;
 }
@@ -61,6 +63,17 @@ export async function postAction(boardId: string, taskId: string, body: HqAction
 
 /** Opens the task in the regular Taska task view (same deep link the bot uses: start param task_<board>_<task>). */
 export const taskLink = (boardId: string, taskId: string): string => `/?startapp=task_${boardId}_${taskId}`;
+
+/** Outside Telegram: open the task in a new browser tab. The tab is opened synchronously so popup blockers allow it. */
+export function openTaskInNewTab(boardId: string, taskId: string): void {
+  const tab = window.open('about:blank', '_blank');
+  const go = (url: string) => {
+    if (!tab) { window.open(url, '_blank', 'noopener'); return; }
+    tab.opener = null;
+    tab.location.href = url;
+  };
+  telegramTaskLink(boardId, taskId).then(go, () => go(new URL(taskLink(boardId, taskId), location.origin).href));
+}
 
 /** Outside Telegram the task view needs the Mini App: open the same deep link through the bot. */
 export async function telegramTaskLink(boardId: string, taskId: string): Promise<string> {

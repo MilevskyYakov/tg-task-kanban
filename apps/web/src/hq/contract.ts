@@ -34,6 +34,9 @@ export interface HqTask {
   issueUrl: string | null;
   parentId: string | null;
   subtasks: { done: number; total: number; remaining: HqSubtaskRef[] } | null;
+  recurring: boolean; // instance of a Taska recurrence; its occurrence day acts as the deadline
+  waitReason: string | null; // status waiting: what we wait for
+  waitCheckAt: string | null; // status waiting: YYYY-MM-DD when to check, in HQ timezone
   version: string;
   reasons: string[]; // short Russian reasons, e.g. "срок сегодня", "перенесено 3 раза"
 }
@@ -63,6 +66,27 @@ export interface HqChange {
   directionName: string | null;
 }
 
+export interface HqRitual {
+  kind: 'plan' | 'retro'; // weekly plan (Monday) or weekly retro (Sunday)
+  title: string;
+  taskId: string;
+  boardId: string;
+}
+
+export interface HqWeekResult {
+  title: string; // "Заказы Кайроса"
+  goal: string | null; // "К воскресенью: …"
+  check: string | null; // "Проверка: …"
+  done: number; // linked cards closed this week
+  open: number; // linked cards still open
+}
+
+export interface HqWeek {
+  title: string; // first "# " heading of the week file
+  page: string; // vault-relative path
+  results: HqWeekResult[];
+}
+
 export interface HqOverview {
   generatedAt: string; // ISO
   today: string; // YYYY-MM-DD in HQ timezone
@@ -71,6 +95,8 @@ export interface HqOverview {
   summary: string; // one sentence for the header
   monthGoal: string | null;
   primaryAction: { label: string; taskId: string; boardId: string } | null;
+  ritual: HqRitual | null; // open weekly plan/retro card due today
+  week: HqWeek | null; // results of the current week from the Vault week file
   pace: {
     doneThisWeek: number;
     doneLastWeek: number;
@@ -87,6 +113,7 @@ export interface HqOverview {
     today: HqTask[]; // mine, deadline <= today, not done
     inProgress: HqTask[]; // mine, status in_progress (stalled first)
     next: HqTask[]; // 3..5 candidates with reasons
+    waiting: HqTask[]; // mine, status waiting: overdue checks first, then by check date
   };
   directions: HqDirection[];
   changes: HqChange[]; // last 24h, newest first, max 10

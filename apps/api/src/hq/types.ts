@@ -19,6 +19,10 @@ export interface RuleTask {
   version: string;
   importance: boolean | null;
   urgency: boolean | null;
+  recurrenceId?: string | null; // Taska recurrence template of this instance
+  occurrenceDate?: string | null; // YYYY-MM-DD in HQ timezone when the instance was created
+  waitReason?: string | null;
+  waitCheckAt?: string | null; // YYYY-MM-DD in HQ timezone
 }
 
 export interface RuleEventState { deadline: string | null; status: string | null; assigneeId: string | null }
@@ -47,6 +51,9 @@ export interface RuleDirection {
   projects: string[];
 }
 
+export interface WeekPlanResult { title: string; goal: string | null; check: string | null; cards: string[] }
+export interface WeekPlan { title: string; page: string; results: WeekPlanResult[] }
+
 export interface RuleConfig { ownerId: string; ownerName: string; timezone: string; inProgressLimit: number; stallDays: number }
 
 export interface RuleInput {
@@ -56,6 +63,7 @@ export interface RuleInput {
   now: Date;
   config: RuleConfig;
   monthGoal: string | null;
+  week?: WeekPlan | null;
   boards: number;
   vault: { ok: boolean; snapshotAt: string | null; error: string | null };
 }

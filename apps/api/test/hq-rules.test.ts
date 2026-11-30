@@ -326,3 +326,59 @@ test('paused/future directions: no signal, no cells, no idle candidate, ordered 
   assert.equal(result.lists.next.some((item) => item.id === futureTask.id), false);
   assert.equal(result.lists.next.some((item) => item.id === quiet.id && item.reasons.includes('направление стоит 30 дн.')), true);
 });
+
+test('recurring: occurrence day is the deadline, only the newest open instance of a series stays', () => {
+  const series = uid(700);
+  const old = task({ title: 'Найм: отправить 5 откликов', recurrenceId: series, occurrenceDate: '2026-11-28' });
+  const fresh = task({ title: 'Найм: отправить 5 откликов', recurrenceId: series, occurrenceDate: '2026-11-30' });
+  const closed = task({ title: 'Найм: отправить 5 откликов', recurrenceId: series, occurrenceDate: '2026-11-27', status: 'done', completedAt: daysAgo(3) });
+  const result = overview([old, fresh, closed]);
+  assert.deepEqual(result.lists.today.map((item) => item.id), [fresh.id]);
+  assert.equal(result.lists.today[0].deadline, '2026-11-30');
+  assert.equal(result.lists.today[0].recurring, true);
+  assert.deepEqual(result.lists.today[0].reasons, ['срок сегодня']);
+  assert.equal(result.pace.overdue, 0);
+});
+
+test('ritual: open «Ретро недели» due today leads the header and the primary action', () => {
+  const retro = task({ title: 'Ретро недели', recurrenceId: uid(701), occurrenceDate: '2026-11-30' });
+  const plan = task({ title: 'План недели', recurrenceId: uid(702), occurrenceDate: '2026-11-30' });
+  const other = task({ deadline: '2026-11-30', status: 'in_progress' });
+  const result = overview([other, plan, retro]);
+  assert.deepEqual(result.ritual, { kind: 'retro', title: 'Ретро недели', taskId: retro.id, boardId: retro.boardId });
+  assert.equal(result.primaryAction?.taskId, retro.id);
+  assert.equal(result.primaryAction?.label, 'Начать: ретро недели');
+  const doneRetro = overview([{ ...retro, status: 'done', completedAt: daysAgo(0) }, other]);
+  assert.equal(doneRetro.ritual, null);
+  assert.equal(doneRetro.primaryAction?.taskId, other.id);
+});
+
+test('waiting: own waiting cards are listed by check date; a due check goes to today with a reason', () => {
+  const later = task({ status: 'waiting', waitReason: 'Ждём ответ клиента', waitCheckAt: '2026-12-03' });
+  const due = task({ status: 'waiting', waitReason: 'Ждём оплату', waitCheckAt: '2026-11-29' });
+  const noDate = task({ status: 'waiting', waitReason: 'Без даты' });
+  const others = task({ status: 'waiting', assigneeId: OTHER, projectName: 'Проект' });
+  const result = overview([later, noDate, due, others], [], [direction('Проект', ['Проект'])]);
+  assert.deepEqual(result.lists.waiting.map((item) => item.id), [due.id, later.id, noDate.id]);
+  assert.equal(result.lists.waiting[0].waitReason, 'Ждём оплату');
+  assert.equal(result.lists.waiting[0].waitCheckAt, '2026-11-29');
+  assert.deepEqual(result.lists.today.map((item) => item.id), [due.id]);
+  assert.ok(result.lists.today[0].reasons.includes('пора проверить ответ'));
+});
+
+test('week: results come from the week plan and count linked cards', () => {
+  const offers = task({ title: 'Заказы: отправить 10 откликов на проекты и тендеры', recurrenceId: uid(703), occurrenceDate: '2026-11-30' });
+  const offersDone = task({ title: 'Заказы: отправить 10 откликов на проекты и тендеры', recurrenceId: uid(703), occurrenceDate: '2026-11-29', status: 'done', completedAt: daysAgo(0, 1) });
+  const lead = task({ title: 'Заказ · Деталион: ИИ-сотрудник', status: 'in_progress' });
+  const oldDone = task({ title: 'Заказ · Старый', status: 'done', completedAt: daysAgo(9) });
+  const week = { title: 'Неделя 49', page: 'Дневник/2026/Ноябрь/Неделя 49/2026-W49.md', results: [
+    { title: 'Заказы Кайроса', goal: 'следующий шаг по каждому лиду', check: 'таблица', cards: ['Заказы: отправить 10 откликов…', 'Заказ · …'] },
+    { title: 'YouTube', goal: null, check: null, cards: [] }
+  ] };
+  const result = buildOverview({ tasks: [offers, offersDone, lead, oldDone], events: [], directions: [], now: NOW, config, monthGoal: null, week, boards: 1, vault: { ok: true, snapshotAt: null, error: null } });
+  assert.deepEqual(result.week, { title: 'Неделя 49', page: week.page, results: [
+    { title: 'Заказы Кайроса', goal: 'следующий шаг по каждому лиду', check: 'таблица', done: 1, open: 2 },
+    { title: 'YouTube', goal: null, check: null, done: 0, open: 0 }
+  ] });
+  assert.equal(overview([offers]).week, null);
+});

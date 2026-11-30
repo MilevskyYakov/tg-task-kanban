@@ -13,8 +13,11 @@ const open = (task: DTask) => task.state !== 'done';
 const actionable = (task: DTask) => task.status === 'todo' || task.status === 'in_progress';
 const dueNow = (task: DTask, today: string) => task.deadline !== null && task.deadline <= today;
 
+const checkDue = (task: DTask, today: string) => task.status === 'waiting' && task.waitCheckAt !== null && task.waitCheckAt <= today;
+
+/** Due today or overdue, plus waiting cards whose check date has come. */
 export function todayList(mine: readonly DTask[], today: string): DTask[] {
-  return mine.filter((task) => open(task) && dueNow(task, today)).sort(byDeadlineThenCreated);
+  return mine.filter((task) => open(task) && (dueNow(task, today) || checkDue(task, today))).sort(byDeadlineThenCreated);
 }
 
 export function inProgressList(mine: readonly DTask[]): DTask[] {

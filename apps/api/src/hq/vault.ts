@@ -1,8 +1,10 @@
 // Read-only Vault reader. Never throws: failures come back as { ok: false, error }.
 import { open, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { MONTHS_RU } from './dates.js';
+import { isoWeek, MONTHS_RU } from './dates.js';
 import { asList, asText, parseMarkdown } from './frontmatter.js';
+import type { WeekPlan } from './types.js';
+import { parseWeekPlan } from './week.js';
 
 export interface VaultDirection {
   id: string; // vault-relative path of the role: current page
@@ -18,7 +20,7 @@ export interface VaultDirection {
 const STATUS_BY_WORD: Record<string, VaultDirection['status']> = { 'пауза': 'paused', 'будущее': 'future', 'скрыто': 'hidden' };
 
 export type VaultResult =
-  | { ok: true; directions: VaultDirection[]; monthGoal: string | null; snapshotAt: string | null }
+  | { ok: true; directions: VaultDirection[]; monthGoal: string | null; week: WeekPlan | null; snapshotAt: string | null }
   | { ok: false; error: string };
 
 const EXCLUDED_DIRS = new Set(['.git', '.obsidian', '.trash', 'graphify-out']);
@@ -120,6 +122,25 @@ async function readMonthGoal(root: string, today: string): Promise<string | null
   } catch { return null; }
 }
 
+/** Working week file: `Дневник/…/YYYY-WNN.md` for the ISO week of `today`; reports under `Дневник/Штаб/` do not count. */
+export function weekFileFor(files: readonly string[], today: string): string | null {
+  const { year, week } = isoWeek(today);
+  const name = `${year}-W${String(week).padStart(2, '0')}.md`;
+  return files.find((file) => {
+    const posix = toPosix(file);
+    return posix.startsWith('Дневник/') && !posix.startsWith('Дневник/Штаб/') && path.posix.basename(posix) === name;
+  }) ?? null;
+}
+
+async function readWeek(root: string, files: readonly string[], today: string): Promise<WeekPlan | null> {
+  const relative = weekFileFor(files, today);
+  if (!relative) return null;
+  try {
+    const source = await readFile(path.join(root, relative), 'utf8');
+    return parseWeekPlan(parseMarkdown(source).body, toPosix(relative));
+  } catch { return null; }
+}
+
 async function readDirection(root: string, relative: string, head: string): Promise<VaultDirection | null> {
   const headMeta = parseMarkdown(head).data;
   if (asText(headMeta.role) !== 'current') return null;
@@ -157,7 +178,8 @@ export async function readVault(vaultPath: string, today: string): Promise<Vault
       directions.push(...batch.filter((item): item is VaultDirection => item !== null));
     }
     directions.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-    return { ok: true, directions, monthGoal: await readMonthGoal(root, today), snapshotAt: newest ? new Date(newest).toISOString() : null };
+    const [monthGoal, week] = await Promise.all([readMonthGoal(root, today), readWeek(root, files, today)]);
+    return { ok: true, directions, monthGoal, week, snapshotAt: newest ? new Date(newest).toISOString() : null };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     return { ok: false, error: code ? `Vault недоступен (${code})` : 'Vault недоступен' };

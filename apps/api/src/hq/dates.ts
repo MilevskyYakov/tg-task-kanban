@@ -55,3 +55,10 @@ export function plural(count: number, forms: readonly [string, string, string]):
 }
 
 export const MONTHS_RU = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'] as const;
+
+/** ISO 8601 week of `date`: { year, week } (week year may differ from the calendar year around New Year). */
+export function isoWeek(date: string): { year: number; week: number } {
+  const thursday = addDays(weekStart(date), 3);
+  const year = Number(thursday.slice(0, 4));
+  return { year, week: Math.floor(daysBetween(`${year}-01-01`, thursday) / 7) + 1 };
+}

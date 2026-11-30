@@ -67,14 +67,18 @@ export function NowCard({ task, today, onAction, onOpen }: { task: HqTask; today
     </div>
     <div className="hq-now-footer">
       <div className="hq-now-actions">
-        <button type="button" className="hq-btn hq-btn-primary" onClick={() => started ? onOpen(task.boardId, task.id) : onAction(task, 'start')}>
-          <span>{started ? 'Открыть' : 'Начать'}</span><span className="hq-btn-arrow" aria-hidden="true">↗</span>
+        <button type="button" className="hq-btn hq-btn-primary" onClick={() => onAction(task, 'done')}>
+          <span aria-hidden="true">✓</span><span>Готово</span>
         </button>
+        {!started && <button type="button" className="hq-btn hq-btn-secondary" onClick={() => onAction(task, 'start')}>Взять в работу</button>}
         <span className="hq-resched">
-          <button type="button" className="hq-btn hq-btn-secondary" onClick={openPicker}>Перенести</button>
+          <button type="button" className="hq-btn hq-btn-secondary" onClick={openPicker}>Перенести срок</button>
           <input ref={dateInput} className="hq-date-input" type="date" tabIndex={-1} aria-label="Новая дата" defaultValue={task.deadline ?? today}
             onChange={(event) => { if (event.target.value) onAction(task, 'reschedule', event.target.value); }}/>
         </span>
+        <button type="button" className="hq-btn hq-btn-secondary" onClick={() => onOpen(task.boardId, task.id)}>
+          <span>Открыть</span><span className="hq-btn-arrow" aria-hidden="true">↗</span>
+        </button>
       </div>
       <span className="hq-now-footnote">{subs ? `${subs.done} из ${subs.total} готово` : task.deadline ? `срок ${ddmm(task.deadline)}` : ''}{task.inProgressSince && started ? ` · в работе ${Math.max(1, Math.round((Date.now() - new Date(task.inProgressSince).getTime()) / 86_400_000))} дн.` : ''}</span>
     </div>
