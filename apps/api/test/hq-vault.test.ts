@@ -98,3 +98,22 @@ test('vault: taska key presence makes a direction, statuses and paused/future li
     assert.deepEqual(['Пауза', 'Будущее', 'Скрыт'].map((name) => by(name).status), ['paused', 'future', 'hidden']);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test('week plan: numbered results under «## План» with goal, check and quoted cards', async () => {
+  const { parseWeekPlan } = await import('../src/hq/week.js');
+  const body = '# Неделя 49 · 30.11–06.12\n\n## План\n\n### 1. Заказы Кайроса\n- **К воскресенью:** шаг по каждому лиду.\n- **Проверка:** таблица.\n- **Таска:** повтор «Заказы: отправить 10 откликов»; карточки «Заказ · …».\n\n### Мелочи\n- **Таска:** «Не считать»\n\n### 2. YouTube\n- **К воскресенью:** канал готов.\n\n## Ретро\n### 3. Не план\n';
+  assert.deepEqual(parseWeekPlan(body, 'w.md'), { title: 'Неделя 49 · 30.11–06.12', page: 'w.md', results: [
+    { title: 'Заказы Кайроса', goal: 'шаг по каждому лиду.', check: 'таблица.', cards: ['Заказы: отправить 10 откликов', 'Заказ · …'] },
+    { title: 'YouTube', goal: 'канал готов.', check: null, cards: [] }
+  ] });
+  assert.equal(parseWeekPlan('# Неделя\n## Ретро\n', 'w.md'), null);
+});
+
+test('week file: ISO week of today under Дневник, reports in Штаб ignored', async () => {
+  const { weekFileFor } = await import('../src/hq/vault.js');
+  const files = ['Дневник/Штаб/Отчеты/2026-W49.md', 'Дневник/2026/Ноябрь/Неделя 49/2026-W49.md', 'Дневник/2026/Ноябрь/Неделя 48/2026-W48.md'];
+  assert.equal(weekFileFor(files, '2026-12-01'), 'Дневник/2026/Ноябрь/Неделя 49/2026-W49.md');
+  assert.equal(weekFileFor(files, '2026-12-06'), 'Дневник/2026/Ноябрь/Неделя 49/2026-W49.md');
+  assert.equal(weekFileFor(files, '2026-12-07'), null);
+  assert.equal(weekFileFor(['Дневник/2027/Январь/Неделя 53/2026-W53.md'], '2027-01-01'), 'Дневник/2027/Январь/Неделя 53/2026-W53.md');
+});

@@ -13,6 +13,7 @@ import { SourcesFooter } from './sources-footer';
 import { ErrorState, HqSkeleton, UnavailableState } from './states';
 import { TaskList } from './task-list';
 import { useOverview } from './use-overview';
+import { WeekCard } from './week';
 
 const fixtureName = import.meta.env.DEV ? new URLSearchParams(location.search).get('fixture') : null;
 const useFixture = fixtureName === '1' || fixtureName === 'sparse';
@@ -36,6 +37,7 @@ function Dashboard({ overview, onAction }: { overview: HqOverview; onAction: (ta
         </TaskList>
       </section>
       <aside className="hq-side-col" aria-label="Обзор направлений и изменений">
+        <WeekCard week={overview.week}/>
         <Directions directions={overview.directions}/>
         <Changes changes={overview.changes} today={overview.today}/>
       </aside>

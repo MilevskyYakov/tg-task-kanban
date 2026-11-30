@@ -1,6 +1,7 @@
 // Per-task derivation: states, overdue, reschedules, movement, parent links.
 import type { HqLayer, HqTaskState } from './contract.js';
 import { daysBetween, plural, wholeDaysSince } from './dates.js';
+import { checkReason } from './routine.js';
 import { NO_DIRECTION_ID, NO_DIRECTION_NAME, type DTask, type RuleConfig, type RuleDirection, type RuleEvent, type RuleInput, type RuleTask } from './types.js';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -109,7 +110,8 @@ export function deriveTasks(input: RuleInput, today: string): DTask[] {
       projectName: task.projectName, assigneeName: task.assigneeName, deadline: task.deadline, overdueDays, reschedules, daysWithoutMovement,
       inProgressSince: task.status === 'in_progress' ? inProgressSince(taskEvents) : null,
       issueUrl: task.issueUrl, parentId: links.get(task.id) ?? null, subtasks: null, version: task.version,
-      reasons: baseReasons(partial, today),
+      recurring: Boolean(task.recurrenceId), waitReason: task.waitReason ?? null, waitCheckAt: task.waitCheckAt ?? null,
+      reasons: [...baseReasons(partial, today), ...[checkReason({ status: task.status, waitCheckAt: task.waitCheckAt ?? null }, today)].filter((reason): reason is string => reason !== null)],
       importance: task.importance, urgency: task.urgency, createdAt: task.createdAt, completedAt: task.completedAt,
       blocked: Boolean(blocker && blocker.status !== 'done'), lastEventMs: lastMs
     });

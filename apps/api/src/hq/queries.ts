@@ -1,7 +1,7 @@
 // Read queries for HQ. One query for tasks across the owner's boards, one for audit events.
 import { taskColumns, type Database } from '../db.js';
 import type { HqTaskStatus } from './contract.js';
-import { normalizeDeadline } from './dates.js';
+import { dateInTz, normalizeDeadline } from './dates.js';
 import type { RuleEvent, RuleEventState, RuleTask } from './types.js';
 
 // Done tasks older than this are not loaded: they do not affect the week pace, strip or open lists.
@@ -26,7 +26,11 @@ export async function hqTasks(db: Database, userId: string, timezone: string): P
     createdAt: new Date(row.created_at).toISOString(),
     completedAt: row.completed_at ? new Date(row.completed_at).toISOString() : null,
     issueUrl: row.issue_url ?? null, blockedByTaskId: row.blocked_by_task_id ?? null, version: String(row.version),
-    importance: row.importance ?? null, urgency: row.urgency ?? null
+    importance: row.importance ?? null, urgency: row.urgency ?? null,
+    recurrenceId: row.recurrence_template_id ?? null,
+    occurrenceDate: row.occurrence_at ? dateInTz(row.occurrence_at, timezone) : null,
+    waitReason: row.wait_reason ?? null,
+    waitCheckAt: normalizeDeadline(row.wait_check_at, timezone)
   }));
 }
 

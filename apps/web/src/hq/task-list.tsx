@@ -4,12 +4,20 @@ import { menuItems, type OpenTask, type RunAction } from './actions';
 import { ddmm, dueLabel } from './format';
 import { Ring } from './ring';
 
-type TabKey = 'today' | 'inProgress' | 'next';
+type TabKey = 'today' | 'inProgress' | 'next' | 'waiting';
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'today', label: 'Сегодня и просрочено' },
   { key: 'inProgress', label: 'В работе' },
-  { key: 'next', label: 'Дальше' }
+  { key: 'next', label: 'Дальше' },
+  { key: 'waiting', label: 'Жду ответа' }
 ];
+
+function waitingDue(task: HqTask, today: string): { text: string; danger: boolean } {
+  if (!task.waitCheckAt) return { text: 'без даты проверки', danger: false };
+  if (task.waitCheckAt < today) return { text: `проверить с ${ddmm(task.waitCheckAt)}`, danger: true };
+  if (task.waitCheckAt === today) return { text: 'проверить сегодня', danger: true };
+  return { text: `проверить ${ddmm(task.waitCheckAt)}`, danger: false };
+}
 
 function rowMeta(task: HqTask, tab: TabKey, today: string): { pill: { text: string; className: string } | null; due: { text: string; danger: boolean } } {
   const due = dueLabel(task.deadline, task.overdueDays, today);
@@ -19,6 +27,7 @@ function rowMeta(task: HqTask, tab: TabKey, today: string): { pill: { text: stri
     : task.state === 'waiting' ? { text: 'жду', className: 'hq-is-mono' }
     : { text: 'в плане', className: 'hq-is-mono' };
   if (tab === 'next' && task.reasons[0]) return { pill: null, due: { text: task.reasons[0], danger: due.tone === 'danger' } };
+  if (tab === 'waiting' || (task.status === 'waiting' && !task.deadline)) return { pill: tab === 'waiting' ? null : pill, due: waitingDue(task, today) };
   if (task.deadline) return { pill, due: { text: due.text, danger: due.tone === 'danger' } };
   if (stalled) return { pill, due: { text: task.daysWithoutMovement > 0 ? `${task.daysWithoutMovement} дн. без хода` : 'без срока', danger: false } };
   if (task.inProgressSince) return { pill, due: { text: `в работе с ${ddmm(task.inProgressSince.slice(0, 10))}`, danger: false } };
@@ -56,7 +65,9 @@ function Row({ task, tab, today, open, onToggle, onClose, ...menu }: { task: HqT
       <Ring done={task.subtasks?.done ?? 0} total={task.subtasks?.total ?? 0} size="sm" tone={task.state === 'stalled' ? 'stuck' : 'fill'}/>
       <span className="hq-task-info">
         <span className="hq-task-name">{task.title}</span>
-        {task.directionName && <span className="hq-task-dir">{task.directionName}</span>}
+        {tab === 'waiting' && task.waitReason
+          ? <span className="hq-task-dir" title={task.waitReason}>{task.waitReason}</span>
+          : task.directionName && <span className="hq-task-dir">{task.directionName}</span>}
       </span>
       <span className="hq-task-end">
         {meta.pill && <span className={`hq-status-pill ${meta.pill.className}`}>{meta.pill.text}</span>}

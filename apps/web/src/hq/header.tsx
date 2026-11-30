@@ -13,8 +13,10 @@ export function TopBar({ overview }: { overview: HqOverview }) {
 
 export function Header({ overview, onOpen }: { overview: HqOverview; onOpen: (boardId: string, taskId: string) => void }) {
   const action = overview.primaryAction;
+  const ritual = overview.ritual;
   return <header className="hq-hero-header">
     <div className="hq-greeting-block">
+      {ritual && <p className="hq-ritual-pill">{ritual.kind === 'retro' ? 'Сегодня ретро недели' : 'Сегодня план недели'}</p>}
       <h1 className="hq-greeting">{greetingFor(new Date().getHours())}, {overview.greetingName}</h1>
       {overview.summary && <p className="hq-day-summary">{overview.summary}</p>}
     </div>

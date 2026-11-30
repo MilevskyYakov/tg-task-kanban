@@ -74,6 +74,7 @@ function build(spec: Spec, index: number, layer: 'mine' | 'waiting'): HqTask {
         ? SUBTASK_POOL.map((item, i) => ({ id: `s${i}`, boardId: BOARD, title: item.title, deadline: item.deadline, reschedules: item.reschedules, done: false }))
         : Array.from({ length: total - done }, (_, i) => ({ id: `s${index}-${i}`, boardId: BOARD, title: `Шаг ${done + i + 1}`, deadline: null, reschedules: 0, done: false }))
     } : null,
+    recurring: false, waitReason: spec.state === 'waiting' ? spec.title : null, waitCheckAt: spec.state === 'waiting' ? TODAY : null,
     version: `v${index}`, reasons: spec.reasons ?? []
   };
 }
@@ -111,6 +112,13 @@ export function createFixtureOverview(): HqOverview {
     summary: 'Сегодня 2 дела. Найм: отклик до завтра. 6 задач висят в работе больше недели.',
     monthGoal: '+60 000 ₽ к 02.12',
     primaryAction: now ? { label: 'Открыть: отклики Найм', taskId: now.id, boardId: now.boardId } : null,
+    ritual: { kind: 'retro', title: 'Ретро недели', taskId: 'ritual', boardId: BOARD },
+    week: { title: 'Неделя 49 · 30.11–06.12.2026', page: 'Дневник/2026/Ноябрь/Неделя 49/2026-W49.md', results: [
+      { title: 'Заказы Кайроса', goal: 'по каждому живому лиду и тендеру сделан следующий шаг; каждый будний день — минимум 10 откликов на проекты и тендеры.', check: 'таблица «Ведение клиентов»', done: 3, open: 9 },
+      { title: 'Найм', goal: '5 откликов каждый будний день; четыре живых отклика дожаты.', check: 'таблица «Вакансии»', done: 1, open: 5 },
+      { title: 'Бобы', goal: 'каждый день пользовался Бобами сам, баги записаны, самые мешающие исправлены; выпущен ролик.', check: null, done: 0, open: 2 },
+      { title: 'YouTube', goal: 'канал готов к первому ролику.', check: null, done: 0, open: 3 }
+    ] },
     pace: {
       doneThisWeek: 4, doneLastWeek: 2, inProgress: 7, inProgressLimit: 4, stalled: 6, waiting: 3, overdue: 1, unowned: 14,
       strip: mine.map(({ id, boardId, state }) => ({ taskId: id, boardId, state }))
@@ -119,6 +127,7 @@ export function createFixtureOverview(): HqOverview {
     lists: {
       today: open.filter((task) => task.deadline !== null && task.deadline <= TODAY),
       inProgress: open.filter((task) => task.status === 'in_progress').sort((a, b) => Number(b.state === 'stalled') - Number(a.state === 'stalled')),
+      waiting: waiting.map((task) => ({ ...task, layer: 'mine' as const })),
       next: mine.filter((task) => ['Подготовить короткий питч-кейс', 'Согласовать макет онбординга', 'Сверить дебиторку за ноябрь', 'Подвести итоги 2026 по YearCompass'].includes(task.title))
     },
     directions: [

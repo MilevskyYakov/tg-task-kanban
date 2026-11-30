@@ -5,6 +5,8 @@ import { addDays, dateInTz, formatDayMonth, plural, weekStart } from './dates.js
 import { buildDirections, directionIdle } from './directions.js';
 import { deriveTasks } from './derive.js';
 import { candidates, inProgressList, MAX_NEXT, pickNow, todayList } from './picks.js';
+import { normalizeRecurring, pickRitual, waitingList } from './routine.js';
+import { weekProgress } from './week.js';
 import type { DTask, RuleInput } from './types.js';
 
 const LABEL_LIMIT = 40;
@@ -42,7 +44,7 @@ export function buildOverview(input: RuleInput): HqOverview {
   const thisWeek = weekStart(todayDate);
   const lastWeek = addDays(thisWeek, -7);
   const completedDate = (task: DTask) => (task.completedAt ? dateInTz(task.completedAt, config.timezone) : null);
-  const all = deriveTasks(input, todayDate);
+  const all = deriveTasks({ ...input, tasks: normalizeRecurring(input.tasks) }, todayDate);
   const mine = all.filter((task) => task.layer === 'mine');
   const doneIn = (from: string, to: string | null) => mine.filter((task) => {
     const date = task.state === 'done' ? completedDate(task) : null;
@@ -62,6 +64,9 @@ export function buildOverview(input: RuleInput): HqOverview {
   const next = ranked.filter((item) => !listed.has(item.task.id)).slice(0, MAX_NEXT).map((item) => withReasons(item.task, item.reason));
   const inProgress = inProgressList(mine);
   const nowTask = nowPick ? withReasons(nowPick.task, nowPick.reason) : null;
+  const ritual = pickRitual(mine, todayDate);
+  const primaryAction = ritual ? { label: `Начать: ${ritual.title.toLowerCase()}`, taskId: ritual.taskId, boardId: ritual.boardId }
+    : nowTask ? { label: `Открыть: ${shorten(nowTask.title)}`, taskId: nowTask.id, boardId: nowTask.boardId } : null;
 
   const open = all.filter((task) => task.state !== 'done');
   const strip = [...doneThisWeek, ...mine.filter((task) => task.state !== 'done')]
@@ -75,7 +80,9 @@ export function buildOverview(input: RuleInput): HqOverview {
     greetingName: config.ownerName,
     summary: summarize({ today, mine, todayDate, stallDays: config.stallDays }),
     monthGoal: input.monthGoal,
-    primaryAction: nowTask ? { label: `Открыть: ${shorten(nowTask.title)}`, taskId: nowTask.id, boardId: nowTask.boardId } : null,
+    primaryAction,
+    ritual,
+    week: weekProgress(input.week, mine, thisWeek, completedDate),
     pace: {
       doneThisWeek: doneThisWeek.length,
       doneLastWeek: doneIn(lastWeek, thisWeek).length,
@@ -88,7 +95,7 @@ export function buildOverview(input: RuleInput): HqOverview {
       strip
     },
     now: nowTask ? toView(nowTask) : null,
-    lists: { today: today.map(toView), inProgress: inProgress.map(toView), next: next.map(toView) },
+    lists: { today: today.map(toView), inProgress: inProgress.map(toView), next: next.map(toView), waiting: waitingList(mine).map(toView) },
     directions: buildDirections(input.directions, tracked, todayDate, now, thisWeek, completedDate),
     changes: buildChanges(input.events, tracked, config.ownerId, now),
     sources: { taska: { boards: input.boards, fetchedAt: now.toISOString() }, vault: input.vault }
